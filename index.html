@@ -1,0 +1,1652 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bid Evaluation Tracking Portal</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Hide scrollbar for Chrome, Safari and Opera */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    /* Hide scrollbar for IE, Edge and Firefox */
+    .no-scrollbar {
+      -ms-overflow-style: none;  /* IE and Edge */
+      scrollbar-width: none;  /* Firefox */
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background-color: white !important;
+        color: black !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Mobile Header (no-print) -->
+  <header class="lg:hidden bg-slate-900 text-white flex items-center justify-between p-4 px-5 border-b border-slate-800 no-print">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold font-mono text-sm tracking-tighter">BE</div>
+      <div>
+        <h1 class="text-xs font-bold leading-none tracking-tight">BidEval</h1>
+        <span class="text-[9px] text-slate-400 font-mono mt-0.5">Procurement Sync</span>
+      </div>
+    </div>
+    <button id="mobile-menu-toggle" onclick="toggleMobileSidebar()" class="p-2 hover:bg-slate-800 rounded-lg text-slate-200">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <!-- Main Frame Layout wrapper -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 relative">
+    
+    <!-- Sidebar: Navigation Left (no-print) -->
+    <aside id="portal-sidebar" class="fixed inset-y-0 left-0 z-40 lg:sticky lg:inset-y-0 w-72 bg-slate-900 border-r border-slate-800 text-slate-200 flex flex-col -translate-x-full lg:translate-x-0 transition-transform duration-200 no-print">
+      
+      <!-- Logo Branding header -->
+      <div class="p-6 border-b border-slate-800 hidden lg:flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold font-mono text-base tracking-tighter text-white shadow-md shadow-blue-500/20">BE</div>
+        <div>
+          <h1 class="text-sm font-black tracking-tight leading-none text-white">BidEval Portal</h1>
+          <span class="text-[10px] font-bold text-slate-400 font-mono tracking-widest mt-1 block">BID TRACKER</span>
+        </div>
+      </div>
+
+      <!-- Navigation selection Tray -->
+      <div class="flex-1 overflow-y-auto px-4 py-6 space-y-7">
+        
+        <!-- Root navigation triggers -->
+        <div class="space-y-1">
+          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 font-mono">Operations</span>
+          <button onclick="navigate('dashboard')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-800 hover:text-white transition-colors" data-route="dashboard">
+            <span class="flex items-center gap-2.5"><i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-400"></i>Dashboard</span>
+          </button>
+          <button onclick="navigate('register')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-800 hover:text-white transition-colors" data-route="register">
+            <span class="flex items-center gap-2.5"><i data-lucide="file-plus" class="w-4 h-4 text-slate-400"></i>Register New Bid</span>
+          </button>
+          <button onclick="navigate('reports')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-800 hover:text-white transition-colors" data-route="reports">
+            <span class="flex items-center gap-2.5"><i data-lucide="bar-chart-3" class="w-4 h-4 text-slate-400"></i>Evaluation Reports</span>
+          </button>
+          <button onclick="navigate('settings')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-800 hover:text-white transition-colors" data-route="settings">
+            <span class="flex items-center gap-2.5"><i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>Settings &amp; Backup</span>
+          </button>
+        </div>
+
+        <!-- Sidebar dynamic query categories filters -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between px-3 mb-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 font-mono">Bids Status Filters</span>
+            <button onclick="setFilter(null)" id="btn-clear-side-filter" class="hidden text-[10px] text-blue-400 hover:underline">Clear</button>
+          </div>
+          <button id="filter-btn-Active" onclick="setFilter('Active')" class="filter-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium hover:bg-slate-800 transition-all text-slate-400">
+            <span class="flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-blue-500"></div>Active Bids</span>
+            <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-350" id="count-Active">0</span>
+          </button>
+          <button id="filter-btn-Delayed" onclick="setFilter('Delayed')" class="filter-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium hover:bg-slate-800 transition-all text-slate-400">
+            <span class="flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-rose-500"></div>Delayed Bids</span>
+            <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-350" id="count-Delayed">0</span>
+          </button>
+          <button id="filter-btn-Completed" onclick="setFilter('Completed')" class="filter-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium hover:bg-slate-800 transition-all text-slate-400">
+            <span class="flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>Completed Bids</span>
+            <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-350" id="count-Completed">0</span>
+          </button>
+          <button id="filter-btn-Technical" onclick="setFilter('Technical')" class="filter-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium hover:bg-slate-800 transition-all text-slate-400">
+            <span class="flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-blue-400"></div>Technical Phase</span>
+            <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-350" id="count-Technical">0</span>
+          </button>
+          <button id="filter-btn-Financial" onclick="setFilter('Financial')" class="filter-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium hover:bg-slate-800 transition-all text-slate-400">
+            <span class="flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-amber-500"></div>Financial Phase</span>
+            <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-350" id="count-Financial">0</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Footer utility status display -->
+      <div class="p-4 border-t border-slate-800 bg-slate-950/40 text-center text-[11px] text-slate-500 font-mono flex items-center justify-between gap-1">
+        <span>Sheet Sync:</span>
+        <span id="sync-indicator-pill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-800 text-slate-400">
+          <div class="w-1.5 h-1.5 rounded-full bg-slate-500" id="sync-dot"></div>
+          <span id="sync-status-text">Not Configured</span>
+        </span>
+      </div>
+    </aside>
+
+    <!-- Overlay backdrop for mobile sidebar toggle -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-950/40 z-30 hidden lg:hidden no-print"></div>
+
+    <!-- Main Scrollable Panel Frame -->
+    <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 flex flex-col h-screen lg:h-auto min-w-0">
+      <div id="view-mount-point" class="flex-1 space-y-6">
+        <!-- Render Active Navigation states here dynamically -->
+      </div>
+    </main>
+  </div>
+
+  <!-- Interactive toast notification block -->
+  <div id="toast-wrapper" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- STATE ENGINE & COMPONENT SPECIFICATIONS SCRIPT -->
+  <script>
+    // Procedural Milestone Templates
+    const TECH_MILESTONES_TEMPLATES = [
+      'Technical Document collection',
+      'Registering bidders name',
+      'Clarification',
+      'Clarification response',
+      'Document authentication',
+      'Technical evaluation report submittals'
+    ];
+    const FIN_MILESTONES_TEMPLATES = [
+      'Collection of financial documents',
+      'Requesting engineering estimation',
+      'Price analysis',
+      'Comparison',
+      'Final recommendation report generation'
+    ];
+
+    // Procedural Mock Base database
+    const initialBidsFallback = [
+      {
+        id: 'bid-1',
+        bidNumber: 'Poforma',
+        bidName: 'Residential House of East Region VP, Adama',
+        pacLevel: 'PAC ONE',
+        purchaseMethod: 'PROFORMA',
+        notes: 'Construction of the East Region Vice President residential quarters in Adama.',
+        regDate: '2026-06-19',
+        delayStatus: 'On track',
+        bidders: [
+          { id: 'b-1-1', name: 'Adama Builders Ltd', technicalScore: 0, financialScore: 0, totalScore: 0, recommended: false, notes: 'Awaiting documents' },
+          { id: 'b-1-2', name: 'Rift Valley Construction', technicalScore: 0, financialScore: 0, totalScore: 0, recommended: false, notes: 'Awaiting documents' }
+        ],
+        technicalMilestones: TECH_MILESTONES_TEMPLATES.map((m, i) => ({ id: `technical-${i+1}`, label: m, completed: false })),
+        financialMilestones: FIN_MILESTONES_TEMPLATES.map((m, i) => ({ id: `financial-${i+1}`, label: m, completed: false }))
+      },
+      {
+        id: 'bid-2',
+        bidNumber: 'BID-2026-002',
+        bidName: 'Supply of High-Performance Server Racks',
+        pacLevel: 'PAC TWO',
+        purchaseMethod: 'OPEN BID',
+        notes: 'Procurement of enterprise-grade rack servers and switches for data center expansion.',
+        regDate: '2026-06-10',
+        delayStatus: 'Delayed',
+        bidders: [
+          { id: 'b-2-1', name: 'EthioTelecom Solutions', technicalScore: 82, financialScore: 0, totalScore: 82, recommended: false, notes: 'Passed technical criteria.' },
+          { id: 'b-2-2', name: 'Abyssinia Tech Systems', technicalScore: 78, financialScore: 0, totalScore: 78, recommended: false, notes: 'Passed technical criteria.' },
+          { id: 'b-2-3', name: 'Red Sea Networking', technicalScore: 54, financialScore: 0, totalScore: 54, recommended: false, notes: 'Failed technical cut-off score.' }
+        ],
+        technicalMilestones: TECH_MILESTONES_TEMPLATES.map((m, i) => ({ id: `technical-${i+1}`, label: m, completed: true, completedAt: '12/06/2026' })),
+        financialMilestones: FIN_MILESTONES_TEMPLATES.map((m, i) => ({ 
+          id: `financial-${i+1}`, 
+          label: m, 
+          completed: i === 0, 
+          completedAt: i === 0 ? '15/06/2026' : undefined,
+          notes: i === 1 ? 'Delayed awaiting internal engineering scope estimate.' : undefined 
+        }))
+      },
+      {
+        id: 'bid-3',
+        bidNumber: 'BID-2026-003',
+        bidName: 'Office Furniture & Workstation Refurbishment',
+        pacLevel: 'PAC THREE',
+        purchaseMethod: 'DIRECT PURCHASE',
+        notes: 'Direct selection of local wood workshop for manufacturing ergonomic desks.',
+        regDate: '2026-05-15',
+        delayStatus: 'On track',
+        bidders: [
+          { id: 'b-3-1', name: 'Finfinnee Furniture PLC', technicalScore: 85, financialScore: 92, totalScore: 88.5, recommended: true, notes: 'Highly recommended.' }
+        ],
+        technicalMilestones: TECH_MILESTONES_TEMPLATES.map((m, i) => ({ id: `technical-${i+1}`, label: m, completed: true, completedAt: '20/05/2026' })),
+        financialMilestones: FIN_MILESTONES_TEMPLATES.map((m, i) => ({ id: `financial-${i+1}`, label: m, completed: true, completedAt: '05/06/2026' }))
+      }
+    ];
+
+    // Local Variables
+    let bids = [];
+    let currentRoute = 'dashboard';
+    let selectedBidId = null;
+    let selectedFilter = null; // Active, Delayed, Completed, Technical, Financial
+    let activeTableTab = 'all'; // all, technical, financial, completed, delayed
+    let tableSearchQuery = '';
+
+    // Sheet Sync Configuration
+    let sheetsWebAppUrl = '';
+    let sheetsAutoSync = 'true';
+
+    // Safe icon creation wrapper
+    function safeCreateIcons() {
+      if (typeof lucide !== 'undefined' && lucide && typeof lucide.createIcons === 'function') {
+        try {
+          lucide.createIcons();
+        } catch (e) {
+          console.error('Lucide icon conversion failed:', e);
+        }
+      } else {
+        console.warn('Lucide icon library not available yet.');
+      }
+    }
+
+    // Toast Manager
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-wrapper');
+      const toast = document.createElement('div');
+      toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-semibold shadow-lg transition-transform duration-300 translate-y-2 pointer-events-auto bg-white ${
+        type === 'success' ? 'border-emerald-200 text-slate-800' : 'border-rose-200 text-slate-800'
+      }`;
+      
+      const icon = type === 'success' 
+        ? `<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-500"></i>` 
+        : `<i data-lucide="alert-circle" class="w-5 h-5 text-rose-500"></i>`;
+        
+      toast.innerHTML = `${icon} <span class="flex-1">${message}</span>`;
+      container.appendChild(toast);
+      safeCreateIcons();
+      
+      setTimeout(() => {
+        toast.className += ' opacity-0 translate-y-1 scale-95';
+        setTimeout(() => toast.remove(), 400);
+      }, 3500);
+    }
+
+    // Load Database LocalStorage
+    function initDatabase() {
+      const stored = localStorage.getItem('procurement_bids');
+      if (stored) {
+        try {
+          bids = JSON.parse(stored);
+        } catch (e) {
+          bids = [...initialBidsFallback];
+        }
+      } else {
+        bids = [...initialBidsFallback];
+        saveDatabaseSilently();
+      }
+
+      sheetsWebAppUrl = localStorage.getItem('sheets_webapp_url') || '';
+      sheetsAutoSync = localStorage.getItem('sheets_autosync') !== 'false' ? 'true' : 'false';
+    }
+
+    function saveDatabase() {
+      saveDatabaseSilently();
+      triggerAutoSync();
+    }
+
+    function saveDatabaseSilently() {
+      localStorage.setItem('procurement_bids', JSON.stringify(bids));
+      localStorage.setItem('sheets_webapp_url', sheetsWebAppUrl);
+      localStorage.setItem('sheets_autosync', sheetsAutoSync);
+    }
+
+    // Trigger Cloud Google Sheets sync if URL is present and autosync is checked
+    function triggerAutoSync() {
+      if (sheetsAutoSync === 'true' && sheetsWebAppUrl) {
+        fetch(sheetsWebAppUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ bids: bids })
+        }).then(() => {
+          console.log('Background AutoSync dispatched.');
+          updateSyncIndicator('success');
+        }).catch(err => {
+          console.warn('AutoSync network packet warning:', err);
+          updateSyncIndicator('error');
+        });
+      }
+    }
+
+    function updateSyncIndicator(status) {
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('sync-status-text');
+      if (!sheetsWebAppUrl) {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-slate-500";
+        text.innerText = "Not Configured";
+      } else if (status === 'success') {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse";
+        text.innerText = "Synced & Online";
+      } else if (status === 'error') {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-rose-500";
+        text.innerText = "Network Restrict";
+      } else {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse";
+        text.innerText = "Connecting...";
+      }
+    }
+
+    // Utility progress calculators
+    function getBidProgress(bid) {
+      const techMilestones = bid.technicalMilestones || [];
+      const finMilestones = bid.financialMilestones || [];
+      const totalTech = techMilestones.length || 1;
+      const completedTech = techMilestones.filter(m => m.completed).length;
+      const totalFin = finMilestones.length || 1;
+      const completedFin = finMilestones.filter(m => m.completed).length;
+
+      const totalSteps = totalTech + totalFin;
+      const completedSteps = completedTech + completedFin;
+      const percent = Math.round((completedSteps / totalSteps) * 100);
+
+      let phase = 'Technical';
+      if (completedTech === totalTech) {
+        if (completedFin === totalFin) {
+          phase = 'Completed';
+        } else {
+          phase = 'Financial';
+        }
+      }
+      return { phase, percent, completedTech, totalTech, completedFin, totalFin };
+    }
+
+    // Navigation and Routing Engine
+    function navigate(route, id = null) {
+      currentRoute = route;
+      selectedBidId = id;
+      
+      // Update sidebar nav highlights
+      document.querySelectorAll('.nav-item').forEach(el => {
+        const itemRoute = el.getAttribute('data-route');
+        if (itemRoute === route) {
+          el.className = 'nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm bg-blue-600 text-white font-bold shadow-sm cursor-pointer';
+          const icon = el.querySelector('i');
+          if (icon) icon.className = 'w-4 h-4 text-white';
+        } else {
+          el.className = 'nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-800 hover:text-white text-slate-400 cursor-pointer transition-colors';
+          const icon = el.querySelector('i');
+          if (icon) icon.className = 'w-4 h-4 text-slate-400';
+        }
+      });
+
+      renderActiveView();
+      // Close sidebar in mobile
+      document.getElementById('portal-sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+
+    function setFilter(filterType) {
+      selectedFilter = filterType;
+      
+      // Update filter UI highlight state
+      document.querySelectorAll('.filter-item').forEach(el => {
+        const idStr = `filter-btn-${filterType}`;
+        if (el.id === idStr) {
+          el.className = 'filter-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs bg-slate-800 text-white font-bold cursor-pointer';
+        } else {
+          el.className = 'filter-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-800 text-slate-400 cursor-pointer transition-all';
+        }
+      });
+
+      const clearBtn = document.getElementById('btn-clear-side-filter');
+      if (filterType === null) {
+        clearBtn.classList.add('hidden');
+        document.querySelectorAll('.filter-item').forEach(el => {
+          el.className = 'filter-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-800 text-slate-400 cursor-pointer transition-all';
+        });
+      } else {
+        clearBtn.classList.remove('hidden');
+        // If on another route, push to dashboard automatically so the filter shows
+        if (currentRoute !== 'dashboard') {
+          navigate('dashboard');
+          return;
+        }
+      }
+
+      // Automatically sync table active tab
+      if (filterType === 'Delayed') activeTableTab = 'delayed';
+      else if (filterType === 'Completed') activeTableTab = 'completed';
+      else if (filterType === 'Technical') activeTableTab = 'technical';
+      else if (filterType === 'Financial') activeTableTab = 'financial';
+      else activeTableTab = 'all';
+
+      renderActiveView();
+    }
+
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('portal-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (sidebar.classList.contains('-translate-x-full')) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // Dynamic Database Stats Calculator
+    function calculateStats() {
+      let active = 0, delayed = 0, completed = 0, technical = 0, financial = 0, totalProgress = 0, recommended = 0;
+      
+      bids.forEach(b => {
+        const { phase, percent } = getBidProgress(b);
+        totalProgress += percent;
+
+        if (phase === 'Completed') completed++;
+        else active++;
+
+        if (b.delayStatus === 'Delayed') delayed++;
+        if (phase === 'Technical') technical++;
+        if (phase === 'Financial') financial++;
+
+        if (b.bidders && Array.isArray(b.bidders)) {
+          b.bidders.forEach(bdr => {
+            if (bdr.recommended) recommended++;
+          });
+        }
+      });
+
+      const avgProgress = bids.length > 0 ? Math.round(totalProgress / bids.length) : 0;
+      const delayRate = bids.length > 0 ? Math.round((delayed / bids.length) * 100) : 0;
+
+      return { active, delayed, completed, technical, financial, avgProgress, recommended, delayRate };
+    }
+
+    function updateSidebarBadges() {
+      const counts = calculateStats();
+      document.getElementById('count-Active').innerText = counts.active;
+      document.getElementById('count-Delayed').innerText = counts.delayed;
+      document.getElementById('count-Completed').innerText = counts.completed;
+      document.getElementById('count-Technical').innerText = counts.technical;
+      document.getElementById('count-Financial').innerText = counts.financial;
+      updateSyncIndicator(sheetsWebAppUrl ? 'success' : '');
+    }
+
+    // Routing Layout Renderer Router
+    function renderActiveView() {
+      updateSidebarBadges();
+      const mountPoint = document.getElementById('view-mount-point');
+
+      if (currentRoute === 'dashboard') {
+        renderDashboard(mountPoint);
+      } else if (currentRoute === 'register') {
+        renderRegisterBid(mountPoint);
+      } else if (currentRoute === 'reports') {
+        renderReportsView(mountPoint);
+      } else if (currentRoute === 'settings') {
+        renderSettingsView(mountPoint);
+      } else if (currentRoute === 'detail' && selectedBidId) {
+        renderBidDetail(mountPoint, selectedBidId);
+      }
+      safeCreateIcons();
+    }
+
+    // ==========================================
+    // VIEW: DASHBOARD & BIDS TABLE
+    // ==========================================
+    function renderDashboard(mount) {
+      const stats = calculateStats();
+      
+      // Filtering Bids list
+      const filtered = bids.filter(bid => {
+        const { phase } = getBidProgress(bid);
+        
+        // Search bar match
+        const matchesSearch = 
+          bid.bidName.toLowerCase().includes(tableSearchQuery.toLowerCase()) ||
+          bid.bidNumber.toLowerCase().includes(tableSearchQuery.toLowerCase()) ||
+          bid.pacLevel.toLowerCase().includes(tableSearchQuery.toLowerCase()) ||
+          bid.purchaseMethod.toLowerCase().includes(tableSearchQuery.toLowerCase());
+
+        if (!matchesSearch) return false;
+
+        // Active sidebar overrides
+        if (selectedFilter === 'Active' && phase === 'Completed') return false;
+
+        // Selected table tabs
+        switch (activeTableTab) {
+          case 'technical': return phase === 'Technical';
+          case 'financial': return phase === 'Financial';
+          case 'completed': return phase === 'Completed';
+          case 'delayed': return bid.delayStatus === 'Delayed';
+          default: return true;
+        }
+      });
+
+      let html = `
+        <!-- Dashboard Header Card -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white border border-slate-200 rounded-2xl p-5 shadow-sm gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 tracking-tight">Bid Tracking Dashboard</h2>
+            <p class="text-xs text-slate-500 font-medium mt-0.5">Procurement tracking portal &amp; real-time evaluation overview</p>
+          </div>
+          <div class="text-left sm:text-right font-mono">
+            <span class="text-[10px] font-bold text-blue-600 tracking-widest uppercase bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md">Live System</span>
+            <span class="block text-xs font-semibold text-slate-500 mt-1.5">${new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+          </div>
+        </div>
+
+        <!-- Metric bento Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Card 1 -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center">
+              <i data-lucide="folders" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block">Total Bids</span>
+              <span class="text-2xl font-black text-slate-900 tracking-tight mt-0.5">${bids.length}</span>
+            </div>
+          </div>
+          <!-- Card 2 -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center">
+              <i data-lucide="clock" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block">Delayed Bids</span>
+              <span class="text-2xl font-black text-slate-950 mt-0.5 flex items-center gap-1.5">
+                ${stats.delayed}
+                ${stats.delayed > 0 ? `<span class="text-xs px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-100 animate-pulse font-mono font-bold">${stats.delayRate}%</span>` : ''}
+              </span>
+            </div>
+          </div>
+          <!-- Card 3 -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="line-chart" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block">Avg Progress</span>
+              <span class="text-2xl font-black text-slate-900 mt-0.5">${stats.avgProgress}%</span>
+            </div>
+          </div>
+          <!-- Card 4 -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="award" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400 font-bold uppercase tracking-wider block">Recommended</span>
+              <span class="text-2xl font-black text-slate-900 mt-0.5">${stats.recommended} Bidders</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter Pill Banner -->
+        ${selectedFilter ? `
+          <div class="flex items-center justify-between p-4 bg-blue-50 border border-blue-200 rounded-xl">
+            <div class="flex items-center gap-2 text-xs text-slate-705">
+              <i data-lucide="filter" class="w-4 h-4 text-blue-500"></i>
+              <span class="font-bold text-slate-600">Active Side Filter:</span>
+              <span class="px-2.5 py-0.5 rounded bg-blue-100 text-blue-700 border border-blue-200 font-bold font-mono text-xs">${selectedFilter} Bids</span>
+            </div>
+            <button onclick="setFilter(null)" class="text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Clear Filter</button>
+          </div>
+        ` : ''}
+
+        <!-- Bids Listing interactive Workspace table -->
+        <div class="space-y-4">
+          
+          <!-- Search and Action header -->
+          <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div class="relative flex-1 max-w-md">
+              <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4.5 h-4.5"></i>
+              <input 
+                id="search-input-field" 
+                type="text" 
+                placeholder="Search by name, number, PAC, method..." 
+                value="${tableSearchQuery}" 
+                oninput="handleSearchQueryChange(this.value)"
+                class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/25 font-mono"
+              />
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="resetSearchTable()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-slate-50 cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-4 h-4 text-slate-500"></i>Refresh
+              </button>
+              <button onclick="navigate('register')" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl hover:shadow-lg hover:shadow-blue-500/15 cursor-pointer">
+                <i data-lucide="plus" class="w-4.5 h-4.5 stroke-[3px]"></i>Register New Bid
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Interactive Table Body Card -->
+          <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            
+            <!-- Horizontal Navigation Tab Scroller -->
+            <div class="flex items-center gap-1.5 p-3.5 bg-slate-50 border-b border-slate-100 overflow-x-auto no-scrollbar">
+              ${['all', 'technical', 'financial', 'completed', 'delayed'].map(tab => {
+                const isActive = activeTableTab === tab;
+                const label = tab.charAt(0).toUpperCase() + tab.slice(1) + (tab === 'delayed' ? ' ⚠️' : '');
+                return `
+                  <button 
+                    onclick="setTableTab('${tab}')" 
+                    class="px-4 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                      isActive ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-150 hover:text-slate-850 hover:bg-slate-100'
+                    }"
+                  >
+                    ${label}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Content Grid/Table frame -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse table-auto">
+                <thead>
+                  <tr class="border-b border-slate-150 bg-slate-50/75 text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
+                    <th class="py-4 px-5">Bid No.</th>
+                    <th class="py-4 px-5">Project / Bid Name</th>
+                    <th class="py-4 px-5">PAC Level</th>
+                    <th class="py-4 px-5">Method</th>
+                    <th class="py-4 px-5">Evaluation Phase</th>
+                    <th class="py-4 px-5">Progress</th>
+                    <th class="py-4 px-5">Delay status</th>
+                    <th class="py-4 px-5">Reg. Date</th>
+                    <th class="py-4 px-5 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700 text-sm font-medium">
+                  ${filtered.length > 0 ? filtered.map(bid => {
+                    const { phase, percent } = getBidProgress(bid);
+                    const formattedDate = bid.regDate ? bid.regDate.split('-').reverse().join('/') : '';
+                    
+                    return `
+                      <tr class="hover:bg-slate-50/70 transition-colors group">
+                        <!-- Bid No -->
+                        <td class="py-4 px-5 font-bold font-mono text-blue-600 text-[13px]">${bid.bidNumber}</td>
+                        <!-- Name info -->
+                        <td class="py-4 px-5">
+                          <div class="font-bold text-slate-900 tracking-tight group-hover:text-black line-clamp-1 max-w-xs sm:max-w-md">${bid.bidName}</div>
+                          <div class="text-[10px] font-mono text-slate-400 mt-0.5">${bid.purchaseMethod} &bull; ${bid.pacLevel}</div>
+                        </td>
+                        <!-- PAC badge -->
+                        <td class="py-4 px-5 font-mono text-xs whitespace-nowrap">
+                          <span class="px-2 py-0.5 rounded bg-blue-50 border border-blue-105 text-blue-700 font-semibold">${bid.pacLevel}</span>
+                        </td>
+                        <!-- Method -->
+                        <td class="py-4 px-5 font-mono text-xs whitespace-nowrap">
+                          <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 font-semibold">${bid.purchaseMethod}</span>
+                        </td>
+                        <!-- Phase badge -->
+                        <td class="py-4 px-5 whitespace-nowrap">
+                          ${phase === 'Technical' ? `
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-100 text-xs text-blue-700 font-bold font-mono">
+                              <i data-lucide="file-text" class="w-3 h-3 text-blue-500"></i>Technical
+                            </span>
+                          ` : phase === 'Financial' ? `
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs text-amber-700 font-bold font-mono">
+                              <i data-lucide="dollar-sign" class="w-3 h-3 text-amber-600"></i>Financial
+                            </span>
+                          ` : `
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-xs text-emerald-700 font-bold font-mono">
+                              <i data-lucide="check-circle-2" class="w-3 h-3 text-emerald-600"></i>Completed
+                            </span>
+                          `}
+                        </td>
+                        <!-- Progress Gauge -->
+                        <td class="py-4 px-5">
+                          <div class="flex items-center gap-2.5">
+                            <span class="text-xs font-bold font-mono text-slate-500">${percent}%</span>
+                            <div class="w-20 h-1.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
+                              <div class="h-full rounded-full transition-all duration-300 ${percent === 100 ? 'bg-emerald-500' : 'bg-blue-600'}" style="width: ${percent}%"></div>
+                            </div>
+                          </div>
+                        </td>
+                        <!-- Delay -->
+                        <td class="py-4 px-5 whitespace-nowrap text-xs">
+                          ${bid.delayStatus === 'On track' ? `
+                            <span class="inline-flex items-center gap-1 text-emerald-650 font-bold text-emerald-600 font-mono">
+                              <i data-lucide="check" class="w-3.5 h-3.5"></i>On track
+                            </span>
+                          ` : `
+                            <span class="inline-flex items-center gap-1 text-rose-600 font-bold font-mono animate-pulse">
+                              <i data-lucide="clock" class="w-3.5 h-3.5"></i>Delayed
+                            </span>
+                          `}
+                        </td>
+                        <!-- Reg Date -->
+                        <td class="py-4 px-5 font-mono text-xs text-slate-500 whitespace-nowrap">${formattedDate}</td>
+                        <!-- Action -->
+                        <td class="py-4 px-5 text-center whitespace-nowrap">
+                          <button onclick="navigate('detail', '${bid.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-lg border border-slate-200 shadow-sm transition-all cursor-pointer">
+                            Open <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr>
+                      <td colSpan="9" class="py-12 text-center text-slate-400 font-semibold bg-white">
+                        <div class="flex flex-col items-center justify-center gap-2.5">
+                          <i data-lucide="alert-circle" class="w-8 h-8 text-slate-300"></i>
+                          <span>No matches found. Try adjusting your query or filter keywords.</span>
+                        </div>
+                      </td>
+                    </tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+      `;
+      mount.innerHTML = html;
+      safeCreateIcons();
+    }
+
+    function handleSearchQueryChange(val) {
+      tableSearchQuery = val;
+      renderDashboard(document.getElementById('view-mount-point'));
+    }
+
+    function resetSearchTable() {
+      tableSearchQuery = '';
+      activeTableTab = 'all';
+      selectedFilter = null;
+      document.querySelectorAll('.filter-item').forEach(el=> {
+        el.className = 'filter-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold hover:bg-slate-800 text-slate-400 cursor-pointer';
+      });
+      document.getElementById('btn-clear-side-filter').classList.add('hidden');
+      renderDashboard(document.getElementById('view-mount-point'));
+      showToast('Search query and filters cleared');
+    }
+
+    function setTableTab(tab) {
+      activeTableTab = tab;
+      renderDashboard(document.getElementById('view-mount-point'));
+    }
+
+    // ==========================================
+    // VIEW: REGISTER NEW BID
+    // ==========================================
+    function renderRegisterBid(mount) {
+      const todayStr = new Date().toISOString().split('T')[0];
+      
+      const html = `
+        <div class="max-w-2xl mx-auto space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-slate-905 tracking-tight">Register New Bid</h2>
+              <p class="text-xs text-slate-500 font-medium">Create and initialize evaluation checklists for a new procurement request</p>
+            </div>
+            <button onclick="navigate('dashboard')" class="flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-blue-600 cursor-pointer">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>Back to Dashboard
+            </button>
+          </div>
+
+          <form id="new-bid-form" onsubmit="handleFormSubmission(event)" class="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold tracking-wider uppercase text-slate-500 font-mono">Bid Number (ID) *</label>
+                <input type="text" id="form-bid-number" required placeholder="e.g. BID-2026-045" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-mono focus:border-blue-500 focus:outline-none"/>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold tracking-wider uppercase text-slate-500 font-mono">Registration Date</label>
+                <input type="date" id="form-bid-date" value="${todayStr}" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-mono focus:border-blue-500 focus:outline-none"/>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold tracking-wider uppercase text-slate-500 font-mono">Project Name / Bid Description *</label>
+              <input type="text" id="form-bid-name" required placeholder="e.g. Renovation of Office Complex Block C" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:border-blue-500 focus:outline-none"/>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold tracking-wider uppercase text-slate-500 font-mono">PAC Level Group</label>
+                <select id="form-bid-pac" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:border-blue-500 focus:outline-none">
+                  <option value="PAC ONE">PAC ONE</option>
+                  <option value="PAC TWO">PAC TWO</option>
+                  <option value="PAC THREE" selected>PAC THREE</option>
+                  <option value="PAC FOUR">PAC FOUR</option>
+                </select>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold tracking-wider uppercase text-slate-500 font-mono">Purchase Method Selection</label>
+                <select id="form-bid-method" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:border-blue-500 focus:outline-none">
+                  <option value="PROFORMA">PROFORMA (Invoice)</option>
+                  <option value="OPEN BID" selected>OPEN COMPETITIVE BID</option>
+                  <option value="DIRECT PURCHASE">DIRECT PROCURE</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold tracking-wider uppercase text-slate-500 font-mono">General Project Notes & Details</label>
+              <textarea id="form-bid-notes" rows="3" placeholder="Enter general purchase notes, special scopes, or team estimates..." class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:border-blue-500 focus:outline-none"></textarea>
+            </div>
+
+            <div class="space-y-2 border-t border-slate-100 pt-4">
+              <label class="text-xs font-bold tracking-wider uppercase text-slate-500 font-mono block">Eligible Bidders (Bidders List)</label>
+              <p class="text-[11px] text-slate-400">Register initial bidder names separated by commas. You can customize scores and criteria ratings in the checklist worksheet workspace later.</p>
+              <input type="text" id="form-bid-bidders" placeholder="e.g. Harar Construction PLC, Nile Trading Ltd, Afro-Web Engineering" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:border-blue-500 focus:outline-none"/>
+            </div>
+
+            <div class="flex items-center gap-3 pt-4 border-t border-slate-100 justify-end">
+              <button type="button" onclick="navigate('dashboard')" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl font-bold text-xs text-slate-700 uppercase tracking-wider cursor-pointer">Cancel</button>
+              <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:shadow-md cursor-pointer">Initialize Tracking Registry</button>
+            </div>
+          </form>
+        </div>
+      `;
+      mount.innerHTML = html;
+      safeCreateIcons();
+    }
+
+    function handleFormSubmission(e) {
+      e.preventDefault();
+      
+      const num = document.getElementById('form-bid-number').value.trim();
+      const date = document.getElementById('form-bid-date').value;
+      const name = document.getElementById('form-bid-name').value.trim();
+      const pac = document.getElementById('form-bid-pac').value;
+      const method = document.getElementById('form-bid-method').value;
+      const notesDesc = document.getElementById('form-bid-notes').value.trim();
+      
+      const biddersText = document.getElementById('form-bid-bidders').value.trim();
+      const biddersArr = biddersText ? biddersText.split(',').map((nameTag, i) => ({
+        id: `bdr-${Date.now()}-${i}`,
+        name: nameTag.trim(),
+        technicalScore: 0,
+        financialScore: 0,
+        totalScore: 0,
+        recommended: false,
+        notes: 'Awaiting evaluation documentation'
+      })).filter(b => b.name !== '') : [];
+
+      // Auto-populate default milestones
+      const technicalMilestones = TECH_MILESTONES_TEMPLATES.map((m, idx) => ({
+        id: `technical-${idx + 1}`,
+        label: m,
+        completed: false
+      }));
+
+      const financialMilestones = FIN_MILESTONES_TEMPLATES.map((m, idx) => ({
+        id: `financial-${idx + 1}`,
+        label: m,
+        completed: false
+      }));
+
+      const newBid = {
+        id: `bid-${Date.now()}`,
+        bidNumber: num,
+        bidName: name,
+        pacLevel: pac,
+        purchaseMethod: method,
+        notes: notesDesc,
+        regDate: date,
+        delayStatus: 'On track',
+        bidders: biddersArr,
+        technicalMilestones: technicalMilestones,
+        financialMilestones: financialMilestones
+      };
+
+      bids.unshift(newBid);
+      saveDatabase();
+      showToast(`Bid ${num} registered and initialized successfully!`);
+      navigate('dashboard');
+    }
+
+    // ==========================================
+    // VIEW: SETTINGS & BACKUP ENGINE
+    // ==========================================
+    function renderSettingsView(mount) {
+      const html = `
+        <div class="max-w-2xl mx-auto space-y-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-905 tracking-tight">Sync Settings &amp; Data Maintenance</h2>
+            <p class="text-xs text-slate-500 font-medium">Configure Google Sheets synchronization endpoint and perform database backup imports/exports</p>
+          </div>
+
+          <!-- Google Apps Script card integration specifications -->
+          <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-5">
+            <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2.5 flex items-center gap-2">
+              <i data-lucide="cloud-lightning" class="w-5 h-5 text-blue-500"></i>Google Sheets Sync Setup
+            </h3>
+            
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-205 text-xs text-slate-600 space-y-2 leading-relaxed">
+              <span class="font-bold text-slate-800 uppercase block tracking-wider">Instructions to synchronize with Google Sheets:</span>
+              <ol class="list-decimal pl-4.5 space-y-1 mt-1">
+                <li>Create a Google Sheet and launch <strong class="text-slate-800">Extensions &gt; Apps Script</strong>.</li>
+                <li>Copy the backend source code found inside <strong class="text-slate-800">google-apps-script.js</strong> file.</li>
+                <li>Deploy as <strong class="text-slate-800">Web App</strong> (Execute as "Me", Access allowed to "Anyone").</li>
+                <li>Copy the provided Web App deployment URL and paste it in the field below.</li>
+              </ol>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold tracking-wider uppercase text-slate-500 font-mono">Sync Endpoint URL</label>
+              <input 
+                type="url" 
+                id="inp-sheets-url" 
+                value="${sheetsWebAppUrl}" 
+                placeholder="https://script.google.com/macros/s/.../exec"
+                class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-mono focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <input 
+                type="checkbox" 
+                id="chk-autosync" 
+                ${sheetsAutoSync === 'true' ? 'checked' : ''}
+                class="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+              />
+              <label for="chk-autosync" class="text-xs font-semibold text-slate-700">Enable automatic backend background sync on bid modifications</label>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2">
+              <button onclick="saveSyncSettings()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl uppercase tracking-wider cursor-pointer">Save Configurations</button>
+              <button onclick="manualSyncNow()" class="px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl uppercase tracking-wider cursor-pointer flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>Upload to Sheets Now
+              </button>
+              <button onclick="fetchFromSheetsNow()" class="px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl uppercase tracking-wider cursor-pointer flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>Fetch from Sheets
+              </button>
+            </div>
+          </div>
+
+          <!-- Raw backup data control room -->
+          <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
+            <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2.5 flex items-center gap-2">
+              <i data-lucide="database" class="w-5 h-5 text-blue-500"></i>Local Database playground and backup
+            </h3>
+
+            <!-- raw buttons block -->
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportDatabaseFile()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-705 font-bold text-xs rounded-lg uppercase tracking-wider flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="download-cloud" class="w-4 h-4"></i>Download Database Backup (JSON)
+              </button>
+              <button onclick="document.getElementById('import-file-selector').click()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-705 font-bold text-xs rounded-lg uppercase tracking-wider flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>Import Backup File
+              </button>
+              <input type="file" id="import-file-selector" onchange="importDatabaseFile(event)" class="hidden" accept=".json"/>
+              <button onclick="clearDatabaseAndReset()" class="px-4 py-2 bg-rose-50 border border-rose-100 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-lg uppercase tracking-wider flex items-center gap-1.5 ml-auto cursor-pointer">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>Wipe and Reset System
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      mount.innerHTML = html;
+      safeCreateIcons();
+    }
+
+    function saveSyncSettings() {
+      const url = document.getElementById('inp-sheets-url').value.trim();
+      const auto = document.getElementById('chk-autosync').checked ? 'true' : 'false';
+
+      sheetsWebAppUrl = url;
+      sheetsAutoSync = auto;
+      saveDatabaseSilently();
+      showToast('Synchronization configurations saved.');
+      updateSidebarBadges();
+    }
+
+    function manualSyncNow() {
+      if (!sheetsWebAppUrl) {
+        showToast('Please save your Google Apps Script Web App URL first!', 'error');
+        return;
+      }
+      showToast('Uploading packages to Google Sheets endpoint...');
+      fetch(sheetsWebAppUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ bids: bids })
+      }).then(() => {
+        showToast('Sync request dispatched. Please monitor Google sheet rows.');
+        updateSyncIndicator('success');
+      }).catch(err => {
+        showToast('Network synchronization request failed.', 'error');
+        updateSyncIndicator('error');
+      });
+    }
+
+    function fetchFromSheetsNow() {
+      if (!sheetsWebAppUrl) {
+        showToast('Please configure Google sheets URL first!', 'error');
+        return;
+      }
+      showToast('Retrieving sheets database packets...');
+      fetch(sheetsWebAppUrl)
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success' && data.bids) {
+            bids = data.bids;
+            saveDatabaseSilently();
+            showToast(`${bids.length} bids pulled from sheet database successfully!`);
+            updateSidebarBadges();
+          } else {
+            showToast('Pulled sheet payload did not contain acceptable formats.', 'error');
+          }
+        })
+        .catch(err => {
+          showToast('Failed to connect to spreadsheet API: ' + err.message, 'error');
+        });
+    }
+
+    function exportDatabaseFile() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(bids, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `bideval_database_${new Date().toISOString().split('T')[0]}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      showToast('Local database backup exported.');
+    }
+
+    function importDatabaseFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed)) {
+            bids = parsed;
+            saveDatabase();
+            showToast('Databases restored and synchronized.');
+            navigate('dashboard');
+          } else {
+            showToast('JSON structure is incompatible with Bid model schemas.', 'error');
+          }
+        } catch (err) {
+          showToast('Invalid JSON file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearDatabaseAndReset() {
+      if (confirm('Are you absolutely sure you want to restore original default mock datasets? All current entries will be purged.')) {
+        bids = [...initialBidsFallback];
+        saveDatabase();
+        showToast('Local storage database initialized to sample data.');
+        navigate('dashboard');
+      }
+    }
+
+    // ==========================================
+    // VIEW: EVALUATION REPORTS SECTION
+    // ==========================================
+    function renderReportsView(mount) {
+      if (bids.length === 0) {
+        mount.innerHTML = `
+          <div class="bg-white p-12 text-center border border-slate-200 rounded-2xl max-w-xl mx-auto flex flex-col items-center justify-center gap-3">
+            <i data-lucide="folders" class="w-12 h-12 text-slate-300"></i>
+            <h3 class="text-sm font-bold text-slate-800">No Active Registry Found</h3>
+            <p class="text-xs text-slate-500">Please register procurement requests inside BidEval database before generating scores reports.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Default to first bid
+      const defaultBidId = bids[0].id;
+      
+      const html = `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 select-none">
+            <div>
+              <h2 class="text-xl font-bold text-slate-905 tracking-tight">Bid Evaluation Recommendation Reports</h2>
+              <p class="text-xs text-slate-500 font-medium">Generate official purchase recommendation summaries and bidders pricing rank logs</p>
+            </div>
+            
+            <!-- Bid selector dropdown -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-500 font-mono">Select Bid:</span>
+              <select id="report-bid-selector" onchange="loadReportForBidId(this.value)" class="bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold focus:border-blue-500 focus:outline-none">
+                ${bids.map(b => `<option value="${b.id}">${b.bidNumber} - ${b.bidName.slice(0, 30)}...</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Printable report block container goes here -->
+          <div id="active-printable-report-card"></div>
+        </div>
+      `;
+      mount.innerHTML = html;
+      loadReportForBidId(defaultBidId);
+    }
+
+    function loadReportForBidId(id) {
+      const bid = bids.find(b => b.id === id);
+      const container = document.getElementById('active-printable-report-card');
+      if (!bid) return;
+
+      const { phase, percent, completedTech, totalTech, completedFin, totalFin } = getBidProgress(bid);
+      
+      // Rank bidders by totalScore
+      const rankedBidders = [...bid.bidders].sort((a, b) => b.totalScore - a.totalScore);
+      const recommendedBidders = bid.bidders.filter(b => b.recommended);
+
+      container.innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6 relative overflow-hidden">
+          
+          <!-- Print friendly toolbars -->
+          <div class="absolute top-6 right-6 flex items-center gap-2 no-print">
+            <button onclick="window.print()" class="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider rounded-lg flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>Print Report
+            </button>
+          </div>
+
+          <!-- Header summary segment -->
+          <div class="border-b border-slate-100 pb-5 space-y-3.5">
+            <div class="flex items-center gap-2 text-xs font-bold tracking-widest text-blue-600 font-mono uppercase">
+              <i data-lucide="file-check-2" class="w-4 h-4 text-blue-500"></i>Procurement Evaluation Summary
+            </div>
+            <div>
+              <h3 class="text-lg font-black text-slate-950 tracking-tight leading-snug">${bid.bidName}</h3>
+              <p class="text-xs text-slate-400 mt-1 font-mono">Registry Reference ID: <strong>${bid.bidNumber}</strong> &nbsp;|&nbsp; PAC Code: <strong>${bid.pacLevel}</strong> &nbsp;|&nbsp; Registered Date: <strong>${bid.regDate}</strong></p>
+            </div>
+          </div>
+
+          <!-- Status metrics -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-slate-50 border border-slate-150 p-4 rounded-xl flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100"><i data-lucide="milestone" class="w-5 h-5"></i></div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Evaluation Step Complete</span>
+                <span class="block font-bold text-slate-800 font-mono text-sm leading-none mt-1">${completedTech + completedFin} / ${totalTech + totalFin} Milestones (${percent}%)</span>
+              </div>
+            </div>
+            <div class="bg-slate-50 border border-slate-150 p-4 rounded-xl flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100"><i data-lucide="users-2" class="w-5 h-5"></i></div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Scored Bidders list</span>
+                <span class="block font-bold text-slate-800 font-mono text-sm leading-none mt-1">${bid.bidders.length} bids evaluated</span>
+              </div>
+            </div>
+            <div class="bg-slate-50 border border-slate-150 p-4 rounded-xl flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100"><i data-lucide="award" class="w-5 h-5"></i></div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Recommended Contractor</span>
+                <span class="block font-bold text-slate-850 font-mono text-xs leading-none mt-1.5 truncate max-w-[150px]" title="${recommendedBidders.length > 0 ? recommendedBidders.map(b=>b.name).join(', ') : 'None selected'}">
+                  ${recommendedBidders.length > 0 ? recommendedBidders.map(b => b.name).join(', ') : '<span class="text-slate-404">Awaiting decision</span>'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bidders Scoring matrix -->
+          <div class="space-y-3">
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest font-mono">Bidders Scoring List Matrix</h4>
+            <div class="border border-slate-150 rounded-xl overflow-hidden bg-white">
+              <table class="w-full text-left border-collapse table-auto text-xs">
+                <thead>
+                  <tr class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-150">
+                    <th class="py-3 px-4">Rank No.</th>
+                    <th class="py-3 px-4">Bidder Name</th>
+                    <th class="py-3 px-4 text-center">Technical score (50%)</th>
+                    <th class="py-3 px-4 text-center">Financial score (50%)</th>
+                    <th class="py-3 px-4 text-center">Calculated total (100%)</th>
+                    <th class="py-3 px-4 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-semibold text-slate-650">
+                  ${rankedBidders.length > 0 ? rankedBidders.map((bdr, rankIdx) => {
+                    return `
+                      <tr class="${bdr.recommended ? 'bg-emerald-50/20' : ''}">
+                        <td class="py-3 px-4 font-mono font-bold text-slate-500">${rankIdx + 1}</td>
+                        <td class="py-3 px-4 font-bold text-slate-900">
+                          <div>${bdr.name}</div>
+                          ${bdr.notes ? `<p class="text-[10px] font-medium text-slate-450 mt-0.5 text-slate-400 font-sans italic">${bdr.notes}</p>` : ''}
+                        </td>
+                        <td class="py-3 px-4 text-center font-mono text-slate-600">${bdr.technicalScore}/100</td>
+                        <td class="py-3 px-4 text-center font-mono text-slate-600">${bdr.financialScore}/100</td>
+                        <td class="py-3 px-4 text-center font-mono font-bold text-blue-700 text-sm">${bdr.totalScore}%</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                          ${bdr.recommended ? `
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-emerald-50 border border-emerald-100 text-emerald-700 text-[10px] font-bold uppercase font-mono tracking-wider">
+                              <i data-lucide="check" class="w-3 h-3 text-emerald-600"></i>Recommended
+                            </span>
+                          ` : `<span class="text-slate-400 text-[10px] font-mono">Evaluated</span>`}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr><td colSpan="6" class="py-6 text-center text-slate-405 text-slate-400 italic">No evaluated bidders associated with this bid currently.</td></tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Milestones and general notes tracking segment -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 select-none">
+            <!-- Left: evaluation checklist stats -->
+            <div class="space-y-2 border border-slate-150 p-4 rounded-xl font-mono text-[11px] leading-relaxed">
+              <span class="font-bold text-slate-450 uppercase tracking-wider block text-slate-500">Evaluation Checklist details</span>
+              <ul class="space-y-1.5 text-slate-600 mt-2">
+                <li class="flex items-center justify-between">
+                  <span>Technical Phase Milestones Complete:</span>
+                  <span class="font-bold text-slate-800">${completedTech} / ${totalTech} completed</span>
+                </li>
+                <li class="flex items-center justify-between">
+                  <span>Financial Phase Milestones Complete:</span>
+                  <span class="font-bold text-slate-800">${completedFin} / ${totalFin} completed</span>
+                </li>
+                <li class="flex items-center justify-between border-t border-slate-100 pt-1.5">
+                  <span>Audit Delay Status:</span>
+                  <span class="font-bold ${bid.delayStatus === 'Delayed' ? 'text-rose-600' : 'text-emerald-600'}">${bid.delayStatus}</span>
+                </li>
+              </ul>
+            </div>
+            <!-- Right notes -->
+            <div class="space-y-2 border border-slate-150 p-4 rounded-xl flex flex-col justify-between">
+              <div>
+                <span class="font-bold uppercase text-[10px] tracking-wider text-slate-400 block font-mono">Commission General Review &amp; Recommendation Decision Notes</span>
+                <p class="text-xs text-slate-600 leading-relaxed italic mt-2">${bid.notes || 'No general notes registered.'}</p>
+              </div>
+              <div class="text-[10px] font-mono text-slate-400 pt-3 border-t border-slate-100 mt-2 text-right">
+                Authorized By: Procurement Audit Committee Representative.
+              </div>
+            </div>
+          </div>
+
+        </div>
+      `;
+      safeCreateIcons();
+    }
+
+    // ==========================================
+    // VIEW: ACTIVE WORKSPACE & DETAIL VIEWS
+    // ==========================================
+    function renderBidDetail(mount, id) {
+      const bid = bids.find(b => b.id === id);
+      if (!bid) {
+        mount.innerHTML = `<div class="p-8 text-center bg-white rounded-xl">Bid element missing in memory.</div>`;
+        return;
+      }
+
+      const { phase, percent, completedTech, totalTech, completedFin, totalFin } = getBidProgress(bid);
+
+      const html = `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 select-none">
+            <button onclick="navigate('dashboard')" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 transition-colors cursor-pointer bg-white px-3.5 py-2 border border-slate-200 rounded-xl">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>Back to Database Index
+            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="deleteBidRegistry('${bid.id}')" class="px-3.5 py-2 bg-rose-50 border border-rose-100 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="trash" class="w-3.5 h-3.5"></i>Delete Bid
+              </button>
+            </div>
+          </div>
+
+          <!-- Bid Header workspace card summaries -->
+          <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase bg-blue-50 border border-blue-100 text-blue-700">${bid.bidNumber}</span>
+              <h3 class="text-base font-black text-slate-905 tracking-tight leading-none">${bid.bidName}</h3>
+              <p class="text-[11px] text-slate-400 font-mono mt-1">PAC: <strong>${bid.pacLevel}</strong> &bull; Purchase Method: <strong>${bid.purchaseMethod}</strong> &bull; Registered: <strong>${bid.regDate}</strong></p>
+            </div>
+            
+            <div class="flex items-center gap-4 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
+              <div class="text-right">
+                <span class="text-[10px] font-mono text-slate-400 uppercase font-black block">Delay Check</span>
+                <button onclick="toggleBidDelay('${bid.id}')" class="font-mono text-xs font-semibold px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 cursor-pointer mt-1 flex items-center gap-1 select-none">
+                  ${bid.delayStatus === 'Delayed' ? '<div class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></div>Delayed' : '<div class="w-2 h-2 rounded-full bg-emerald-500"></div>On track'}
+                </button>
+              </div>
+              <div class="h-10 w-px bg-slate-200"></div>
+              <div class="text-right">
+                <span class="text-[10px] font-mono text-slate-400 uppercase font-black block">Phase Progress</span>
+                <span class="block text-sm font-black font-mono text-slate-800 tracking-tight mt-1">${percent}% Complete</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Technical & Financial Checklist Splitter layouts -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 select-none">
+            <!-- Tech Milestones checklist -->
+            <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm space-y-4">
+              <h4 class="text-xs font-bold text-slate-450 uppercase tracking-widest font-mono text-slate-400 flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <span>Technical Milestones Checklist</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 font-mono text-[10px] border border-blue-100 text-blue-700 font-bold">${completedTech}/${totalTech} Complete</span>
+              </h4>
+              <div class="space-y-3.5 max-h-[350px] overflow-y-auto pr-1">
+                ${bid.technicalMilestones.map(m => {
+                  return `
+                    <div class="flex items-start gap-3 p-2.5 rounded-xl border border-slate-100 hover:border-slate-200 bg-slate-50/30">
+                      <input 
+                        type="checkbox" 
+                        ${m.completed ? 'checked' : ''} 
+                        onclick="toggleMilestoneStep('${bid.id}', 'tech', '${m.id}')"
+                        class="w-4.5 h-4.5 text-blue-600 border-slate-300 rounded focus:ring-blue-500 mt-0.5 cursor-pointer"
+                      />
+                      <div class="flex-1 min-w-0">
+                        <span class="text-xs font-bold text-slate-800 tracking-tight leading-tight block ${m.completed ? 'line-through text-slate-400 font-medium' : ''}">${m.label}</span>
+                        ${m.completedAt ? `<span class="text-[9px] font-mono text-emerald-600 mt-0.5 block">Logged complete: ${m.completedAt}</span>` : ''}
+                        
+                        <!-- Mini notes toggle input -->
+                        <input 
+                          type="text" 
+                          value="${m.notes || ''}" 
+                          onblur="saveMilestoneNote('${bid.id}', 'tech', '${m.id}', this.value)"
+                          placeholder="Add milestone notes..."
+                          class="w-full bg-transparent border-b border-slate-200/50 hover:border-slate-305 focus:border-blue-400 text-[10px] font-mono mt-1 focus:outline-none placeholder-slate-350 text-slate-500 font-medium pb-0.5"
+                        />
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Financial Milestones checklist -->
+            <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm space-y-4">
+              <h4 class="text-xs font-bold text-slate-450 uppercase tracking-widest font-mono text-slate-400 flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <span>Financial Milestones Checklist</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-50 font-mono text-[10px] border border-amber-200 text-amber-700 font-bold">${completedFin}/${totalFin} Complete</span>
+              </h4>
+              <div class="space-y-3.5 max-h-[350px] overflow-y-auto pr-1">
+                ${bid.financialMilestones.map(m => {
+                  return `
+                    <div class="flex items-start gap-3 p-2.5 rounded-xl border border-slate-100 hover:border-slate-200 bg-slate-50/30">
+                      <input 
+                        type="checkbox" 
+                        ${m.completed ? 'checked' : ''} 
+                        onclick="toggleMilestoneStep('${bid.id}', 'fin', '${m.id}')"
+                        class="w-4.5 h-4.5 text-blue-600 border-slate-300 rounded focus:ring-blue-500 mt-0.5 cursor-pointer"
+                      />
+                      <div class="flex-1 min-w-0">
+                        <span class="text-xs font-bold text-slate-800 tracking-tight leading-tight block ${m.completed ? 'line-through text-slate-400 font-medium' : ''}">${m.label}</span>
+                        ${m.completedAt ? `<span class="text-[9px] font-mono text-emerald-600 mt-0.5 block">Logged complete: ${m.completedAt}</span>` : ''}
+                        
+                        <!-- Mini notes toggle input -->
+                        <input 
+                          type="text" 
+                          value="${m.notes || ''}" 
+                          onblur="saveMilestoneNote('${bid.id}', 'fin', '${m.id}', this.value)"
+                          placeholder="Add milestone notes..."
+                          class="w-full bg-transparent border-b border-slate-200/50 hover:border-slate-305 focus:border-blue-400 text-[10px] font-mono mt-1 focus:outline-none placeholder-slate-350 text-slate-500 font-medium pb-0.5"
+                        />
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Bidders scorecard evaluation workspace matrix card -->
+          <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest font-mono flex items-center gap-1.5"><i data-lucide="users" class="w-4 h-4 text-blue-500"></i>Bidders Evaluation Scores Matrix</h4>
+              <button onclick="addBidderRow('${bid.id}')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-lg flex items-center gap-1 cursor-pointer select-none">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>Add Evaluated Bidder
+              </button>
+            </div>
+
+            <!-- Scored Bidders Grid list -->
+            <div class="space-y-3 pt-1">
+              ${bid.bidders.length > 0 ? bid.bidders.map(bdr => {
+                return `
+                  <div class="border border-slate-150 rounded-xl p-4 bg-slate-50/50 hover:bg-slate-50 flex flex-col md:flex-row items-stretch md:items-center gap-4 transition-all">
+                    
+                    <!-- Name & status -->
+                    <div class="flex-1 space-y-1">
+                      <input 
+                        type="text" 
+                        value="${bdr.name}" 
+                        placeholder="Bidder Company Name..." 
+                        onchange="editBidderField('${bid.id}', '${bdr.id}', 'name', this.value)"
+                        class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-400"
+                      />
+                      <input 
+                        type="text" 
+                        value="${bdr.notes || ''}" 
+                        placeholder="Rating notes, pricing details, or evaluation status..." 
+                        onchange="editBidderField('${bid.id}', '${bdr.id}', 'notes', this.value)"
+                        class="w-full px-3 py-1 bg-transparent border-b border-dashed border-slate-200/60 focus:border-slate-350 text-[10px] font-mono focus:outline-none text-slate-500 placeholder-slate-400"
+                      />
+                    </div>
+
+                    <!-- Scores adjustments -->
+                    <div class="flex items-center gap-3 bg-white border border-slate-150 p-2 rounded-xl">
+                      <div class="text-center">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block font-mono">Technical Score</span>
+                        <input 
+                          type="number" 
+                          min="0" 
+                          max="100" 
+                          value="${bdr.technicalScore}" 
+                          placeholder="0" 
+                          onchange="editBidderScore('${bid.id}', '${bdr.id}', 'technicalScore', this.value)"
+                          class="w-16 text-center border-b border-slate-200 focus:outline-none font-mono text-xs font-semibold py-0.5"
+                        />
+                      </div>
+                      <div class="text-center border-l border-slate-150 pl-3">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block font-mono">Financial Score</span>
+                        <input 
+                          type="number" 
+                          min="0" 
+                          max="100" 
+                          value="${bdr.financialScore}" 
+                          placeholder="0" 
+                          onchange="editBidderScore('${bid.id}', '${bdr.id}', 'financialScore', this.value)"
+                          class="w-16 text-center border-b border-slate-200 focus:outline-none font-mono text-xs font-semibold py-0.5"
+                        />
+                      </div>
+                      <div class="text-center border-l border-slate-150 pl-3 bg-blue-50/30 px-2 rounded-r-lg">
+                        <span class="text-[9px] font-bold text-blue-550 uppercase tracking-wider block font-mono">Total Score</span>
+                        <span class="block font-mono text-xs font-bold text-blue-700 py-0.5 mt-0.5">${bdr.totalScore}%</span>
+                      </div>
+                    </div>
+
+                    <!-- Recommended indicators and deletion triggers -->
+                    <div class="flex items-center justify-between sm:justify-end gap-3.5">
+                      <button 
+                        onclick="toggleBidderRecommend('${bid.id}', '${bdr.id}')"
+                        class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold select-none border transition-all cursor-pointer ${
+                          bdr.recommended 
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700 font-bold' 
+                            : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-500'
+                        }"
+                      >
+                        <i data-lucide="award" class="w-4 h-4"></i>Recomend
+                      </button>
+                      <button onclick="deleteBidderRow('${bid.id}', '${bdr.id}')" class="p-2 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer" title="Delete Bidder">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+
+                  </div>
+                `;
+              }).join('') : `
+                <div class="p-6 text-center text-slate-400 text-xs italic bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  No evaluated contractor bidders registered for this procurement. Use the "Add Evaluated Bidder" button to register one.
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- General evaluation commission review note tracker -->
+          <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-2">
+            <label class="text-xs font-bold tracking-wider uppercase text-slate-500 font-mono">Evaluation Commission Review decision & Recommendation Notes</label>
+            <p class="text-[11px] text-slate-400">Notes edited below are synchronized globally with the generated evaluation reports summaries.</p>
+            <textarea 
+              onblur="saveBidGeneralNotes('${bid.id}', this.value)" 
+              rows="3" 
+              placeholder="Enter comprehensive commission reviews notes..." 
+              class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500/20"
+            >${bid.notes || ''}</textarea>
+          </div>
+
+        </div>
+      `;
+      mount.innerHTML = html;
+      safeCreateIcons();
+    }
+
+    // Bidder modification updates
+    function toggleBidDelay(id) {
+      const bid = bids.find(b => b.id === id);
+      if (!bid) return;
+      bid.delayStatus = bid.delayStatus === 'On track' ? 'Delayed' : 'On track';
+      saveDatabase();
+      showToast(`Delay status updated to: ${bid.delayStatus}`);
+      renderActiveView();
+    }
+
+    function saveBidGeneralNotes(id, val) {
+      const bid = bids.find(b => b.id === id);
+      if (!bid) return;
+      bid.notes = val.trim();
+      saveDatabase();
+      showToast('General notes updated.');
+    }
+
+    function toggleMilestoneStep(bidId, phaseType, mId) {
+      const bid = bids.find(b => b.id === bidId);
+      if (!bid) return;
+
+      const milestones = phaseType === 'tech' ? bid.technicalMilestones : bid.financialMilestones;
+      const step = milestones.find(m => m.id === mId);
+      if (!step) return;
+
+      step.completed = !step.completed;
+      step.completedAt = step.completed ? new Date().toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric' }) : undefined;
+      
+      saveDatabase();
+      renderActiveView();
+    }
+
+    function saveMilestoneNote(bidId, phaseType, mId, value) {
+      const bid = bids.find(b => b.id === bidId);
+      if (!bid) return;
+
+      const milestones = phaseType === 'tech' ? bid.technicalMilestones : bid.financialMilestones;
+      const step = milestones.find(m => m.id === mId);
+      if (!step) return;
+
+      step.notes = value.trim();
+      saveDatabaseSilently(); // Save silently during focus changes to avoid irritating re-draws
+      saveDatabase(); // Push syncs
+    }
+
+    function addBidderRow(bidId) {
+      const bid = bids.find(b => b.id === bidId);
+      if (!bid) return;
+
+      bid.bidders.push({
+        id: `bdr-${Date.now()}-${bid.bidders.length}`,
+        name: '',
+        technicalScore: 0,
+        financialScore: 0,
+        totalScore: 0,
+        recommended: false,
+        notes: ''
+      });
+
+      saveDatabase();
+      renderActiveView();
+    }
+
+    function editBidderField(bidId, bidderId, field, val) {
+      const bid = bids.find(b => b.id === bidId);
+      if (!bid) return;
+
+      const bdr = bid.bidders.find(b => b.id === bidderId);
+      if (!bdr) return;
+
+      bdr[field] = val.trim();
+      saveDatabaseSilently();
+    }
+
+    function editBidderScore(bidId, bidderId, field, val) {
+      const bid = bids.find(b => b.id === bidId);
+      if (!bid) return;
+
+      const bdr = bid.bidders.find(b => b.id === bidderId);
+      if (!bdr) return;
+
+      const floatVal = Math.min(Math.max(parseFloat(val) || 0, 0), 100);
+      bdr[field] = floatVal;
+
+      // Calculators average score rounded to 1 decimal place
+      bdr.totalScore = Math.round(((bdr.technicalScore + bdr.financialScore) / 2) * 10) / 10;
+      
+      saveDatabase();
+      renderActiveView();
+    }
+
+    function toggleBidderRecommend(bidId, bidderId) {
+      const bid = bids.find(b => b.id === bidId);
+      if (!bid) return;
+
+      const bdr = bid.bidders.find(b => b.id === bidderId);
+      if (!bdr) return;
+
+      bdr.recommended = !bdr.recommended;
+      saveDatabase();
+      renderActiveView();
+    }
+
+    function deleteBidderRow(bidId, bidderId) {
+      const bid = bids.find(b => b.id === bidId);
+      if (!bid) return;
+
+      if (confirm('Are you sure you want to remove this evaluated bidder?')) {
+        bid.bidders = bid.bidders.filter(b => b.id !== bidderId);
+        saveDatabase();
+        renderActiveView();
+        showToast('Bidder evaluation record deleted.');
+      }
+    }
+
+    function deleteBidRegistry(id) {
+      const bid = bids.find(b => b.id === id);
+      if (!bid) return;
+
+      if (confirm(`Are you sure you want to delete the tracking registry for ${bid.bidNumber}? All milestones and scoring sheets will be lost.`)) {
+        bids = bids.filter(b => b.id !== id);
+        saveDatabase();
+        showToast(`Bid tracking registry purged.`);
+        navigate('dashboard');
+      }
+    }
+
+    // ==========================================
+    // INITIALIZATION & ONLOAD EVENT HOOKS
+    // ==========================================
+    window.onload = function() {
+      initDatabase();
+      renderActiveView();
+      
+      // Update UI if sheets syncing is already active
+      if (sheetsWebAppUrl) {
+        updateSyncIndicator('success');
+      }
+    };
+  </script>
+</body>
+</html>
