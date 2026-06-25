@@ -737,7 +737,46 @@
                         </td>
                       </tr>
                     `;
-                  }).join('') : `
+                  }).join('') : (bids.length === 0 ? `
+                    <tr>
+                      <td colSpan="9" class="py-12 px-6 text-center text-slate-500 bg-white">
+                        <div class="flex flex-col items-center justify-center gap-4 max-w-lg mx-auto py-6">
+                          <div class="w-16 h-16 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
+                            <i data-lucide="database" class="w-8 h-8"></i>
+                          </div>
+                          <div>
+                            <h3 class="text-base font-bold text-slate-800">No Bids Found on this Device</h3>
+                            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+                              Because this application runs securely in your browser, data is saved in your local web storage. 
+                              To sync and share the same database across different computers or browsers, connect your <strong>Google Sheets Synchronization</strong> endpoint!
+                            </p>
+                          </div>
+                          
+                          <div class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-left mt-2">
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">Enter Google Sheets Web App URL:</label>
+                            <div class="flex gap-2">
+                              <input 
+                                id="empty-state-sheets-url" 
+                                type="text" 
+                                placeholder="https://script.google.com/macros/s/.../exec" 
+                                value="${sheetsWebAppUrl}"
+                                class="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                              />
+                              <button 
+                                onclick="saveAndFetchFromEmptyState()" 
+                                class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-lg whitespace-nowrap transition-all cursor-pointer"
+                              >
+                                Connect &amp; Pull Bids
+                              </button>
+                            </div>
+                            <div class="mt-2 text-[10px] text-slate-400">
+                              Don't have a Google Sheet connected yet? Go to <strong>Settings &amp; Backup</strong> in the sidebar to learn how to set up your spreadsheet database in 1 minute!
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  ` : `
                     <tr>
                       <td colSpan="9" class="py-12 text-center text-slate-400 font-semibold bg-white">
                         <div class="flex flex-col items-center justify-center gap-2.5">
@@ -746,7 +785,7 @@
                         </div>
                       </td>
                     </tr>
-                  `}
+                  `)}
                 </tbody>
               </table>
             </div>
@@ -1041,12 +1080,43 @@
             saveDatabaseSilently();
             showToast(`${bids.length} bids pulled from sheet database successfully!`);
             updateSidebarBadges();
+            renderActiveView(); // Refresh display instantly!
           } else {
             showToast('Pulled sheet payload did not contain acceptable formats.', 'error');
           }
         })
         .catch(err => {
           showToast('Failed to connect to spreadsheet API: ' + err.message, 'error');
+        });
+    }
+
+    function saveAndFetchFromEmptyState() {
+      const url = document.getElementById('empty-state-sheets-url').value.trim();
+      if (!url) {
+        showToast('Please paste your Google Apps Script Web App URL.', 'error');
+        return;
+      }
+      
+      sheetsWebAppUrl = url;
+      localStorage.setItem('sheets_webapp_url', url);
+      saveDatabaseSilently();
+      
+      showToast('Connecting and retrieving bids from Sheets...');
+      fetch(url)
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success' && data.bids) {
+            bids = data.bids;
+            saveDatabaseSilently();
+            showToast(`${bids.length} bids pulled from Google Sheet successfully!`);
+            updateSidebarBadges();
+            renderActiveView(); // Refresh display instantly!
+          } else {
+            showToast('Response did not contain valid bids data.', 'error');
+          }
+        })
+        .catch(err => {
+          showToast('Failed to connect: ' + err.message, 'error');
         });
     }
 
@@ -1642,9 +1712,25 @@
       initDatabase();
       renderActiveView();
       
-      // Update UI if sheets syncing is already active
+      // Update UI and pull from sheets database if synced
       if (sheetsWebAppUrl) {
         updateSyncIndicator('success');
+        
+        // Auto-fetch latest from Sheets in the background to ensure different computers are kept in sync!
+        fetch(sheetsWebAppUrl)
+          .then(res => res.json())
+          .then(data => {
+            if (data.status === 'success' && data.bids && data.bids.length > 0) {
+              bids = data.bids;
+              saveDatabaseSilently();
+              updateSidebarBadges();
+              renderActiveView();
+              console.log("Auto-sync: Successfully synchronized database from Sheets!");
+            }
+          })
+          .catch(err => {
+            console.warn("Auto-sync: Background Sheets fetch failed:", err);
+          });
       }
     };
   </script>
